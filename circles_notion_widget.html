@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Circles — Goals &amp; Habits Widget</title>
+  <style>
+    :root {
+      --bg-a: #e0f2fe;
+      --bg-b: #bae6fd;
+      --shell-bg: #f4f9fd;
+      --card-bg: #ffffff;
+      --surface-soft: rgba(14, 165, 233, 0.09);
+      --border: rgba(14, 165, 233, 0.22);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #38bdf8;
+      --accent-contrast: #ffffff;
+      --ring-track: rgba(2, 132, 199, 0.15);
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      --danger: #ef4444;
+    }
+
+    body[data-theme="sunset"] {
+      --bg-a: #ffedd5;
+      --bg-b: #fed7aa;
+      --shell-bg: #fff8f3;
+      --card-bg: #ffffff;
+      --surface-soft: rgba(249, 115, 22, 0.1);
+      --border: rgba(234, 88, 12, 0.22);
+      --text: #431407;
+      --muted: #9a3412;
+      --accent: #ea580c;
+      --accent-2: #fb923c;
+      --accent-contrast: #ffffff;
+      --ring-track: rgba(234, 88, 12, 0.15);
+      --shadow: 0 4px 18px rgba(67, 20, 7, 0.06);
+    }
+
+    body[data-theme="forest"] {
+      --bg-a: #dcfce7;
+      --bg-b: #bbf7d0;
+      --shell-bg: #f3fcf6;
+      --card-bg: #ffffff;
+      --surface-soft: rgba(22, 163, 74, 0.1);
+      --border: rgba(22, 163, 74, 0.22);
+      --text: #052e16;
+      --muted: #166534;
+      --accent: #16a34a;
+      --accent-2: #4ade80;
+      --accent-contrast: #ffffff;
+      --ring-track: rgba(22, 163, 74, 0.15);
+      --shadow: 0 4px 18px rgba(5, 46, 22, 0.06);
+    }
+
+    body[data-theme="lavender"] {
+      --bg-a: #ede9fe;
+      --bg-b: #ddd6fe;
+      --shell-bg: #f7f4ff;
+      --card-bg: #ffffff;
+      --surface-soft: rgba(124, 58, 237, 0.1);
+      --border: rgba(124, 58, 237, 0.22);
+      --text: #2e1065;
+      --muted: #5b21b6;
+      --accent: #7c3aed;
+      --accent-2: #a78bfa;
+      --accent-contrast: #ffffff;
+      --ring-track: rgba(124, 58, 237, 0.15);
+      --shadow: 0 4px 18px rgba(46, 16, 101, 0.06);
+    }
+
+    body[data-theme="rose"] {
+      --bg-a: #ffe4e6;
+      --bg-b: #fecdd3;
+      --shell-bg: #fff5f6;
+      --card-bg: #ffffff;
+      --surface-soft: rgba(225, 29, 72, 0.09);
+      --border: rgba(225, 29, 72, 0.22);
+      --text: #4c0519;
+      --muted: #9f1239;
+      --accent: #e11d48;
+      --accent-2: #fb7185;
+      --accent-contrast: #ffffff;
+      --ring-track: rgba(225, 29, 72, 0.15);
+      --shadow: 0 4px 18px rgba(76, 5, 25, 0.06);
+    }
+
+    body[data-theme="midnight"] {
+      --bg-a: #191919;
+      --bg-b: #202020;
+      --shell-bg: #191919;
+      --card-bg: #252525;
+      --surface-soft: rgba(96, 165, 250, 0.14);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f1f5f9;
+      --muted: #9ca3af;
+      --accent: #60a5fa;
+      --accent-2: #818cf8;
+      --accent-contrast: #0f172a;
+      --ring-track: rgba(255, 255, 255, 0.14);
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      background: var(--shell-bg);
+      transition: background 0.3s ease, color 0.25s ease;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* Seamless Transparent Mode for Notion Embeds */
+    body.transparent {
+      background: transparent !important;
+    }
+    body.transparent .widget {
+      background: transparent !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      padding: 8px !important;
+    }
+
+    /* Opening splash animation screen */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--shell-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s ease;
+    }
+    #splash.hidden {
+      opacity: 0;
+      transform: scale(1.04);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-rings {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      display: grid;
+      place-items: center;
+    }
+    .orbit {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px dashed var(--accent);
+      opacity: 0.45;
+      animation: spin 8s linear infinite;
+    }
+    .orbit-a { inset: 0; }
+    .orbit-b {
+      inset: 14px;
+      border-style: solid;
+      border-color: var(--accent-2) transparent var(--accent) transparent;
+      animation: spin 5s linear infinite reverse;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .splash-svg {
+      width: 78px;
+      height: 78px;
+      transform: rotate(-90deg);
+    }
+    .splash-circle {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 283;
+      stroke-dashoffset: 283;
+      animation: drawSplash 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes drawSplash {
+      to { stroke-dashoffset: 0; }
+    }
+    .splash-dot {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 18px var(--accent-2);
+      animation: pulseDot 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes pulseDot {
+      from { transform: scale(0.85); }
+      to { transform: scale(1.18); }
+    }
+    .splash-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .splash-sub {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+    }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* Main compact widget shell */
+    .widget {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 760px;
+      background: var(--shell-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 12px;
+      transition: background 0.3s ease, border-color 0.25s ease;
+    }
+
+    /* Compact Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      position: relative;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .overall-ring {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+    .overall-ring svg {
+      width: 44px;
+      height: 44px;
+      transform: rotate(-90deg);
+    }
+    .overall-pct {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .brand-text {
+      min-width: 0;
+    }
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand p {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .icon-btn:hover {
+      transform: scale(1.06);
+      background: var(--surface-soft);
+    }
+    .icon-btn.active {
+      border-color: var(--accent);
+      background: var(--surface-soft);
+      color: var(--accent);
+    }
+
+    /* Settings Popover */
+    .settings-popover {
+      position: absolute;
+      top: 40px;
+      right: 0;
+      z-index: 40;
+      width: min(260px, calc(100vw - 24px));
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .setting-divider {
+      height: 1px;
+      background: var(--border);
+    }
+    .setting-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .toggle-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toggle-pill.on {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-contrast);
+      border-color: transparent;
+    }
+
+    /* Toolbar (Themes + Tabs) */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .themes {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+    }
+    .theme-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .theme-dot:hover { transform: scale(1.15); }
+    .theme-dot.active {
+      border-color: var(--text);
+      transform: scale(1.16);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: inline-flex;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-contrast);
+    }
+
+    /* Compact mode hides theme picker & add forms */
+    body.compact .themes,
+    body.compact .add-box,
+    body.compact .inline-form {
+      display: none !important;
+    }
+    body.compact .toolbar {
+      justify-content: flex-start;
+      margin-bottom: 8px;
+    }
+
+    /* Forms */
+    .add-box {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding: 8px;
+      border-radius: 14px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+    }
+    .input, .select {
+      flex: 1;
+      min-width: 110px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .input::placeholder { color: var(--muted); opacity: 0.78; }
+    .input:focus, .select:focus { border-color: var(--accent); }
+    .input-sm {
+      padding: 5px 10px;
+      font-size: 11px;
+      min-width: 80px;
+    }
+    .num-input {
+      max-width: 62px;
+      min-width: 52px;
+      text-align: center;
+      flex: 0 0 auto;
+    }
+
+    .pill-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-contrast);
+      transition: transform 0.14s ease, filter 0.18s ease;
+      white-space: nowrap;
+    }
+    .pill-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .pill-btn.soft {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .pill-btn.danger {
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.24);
+    }
+    .pill-btn.sm {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
+    /* Goal & Habit Cards */
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      transition: border-color 0.2s ease;
+    }
+    .card.completed {
+      border-color: var(--accent);
+    }
+    .goal-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .check-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: transparent;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      color: var(--accent-contrast);
+      font-size: 12px;
+      font-weight: 800;
+      transition: all 0.2s ease;
+    }
+    .check-circle.checked {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+    }
+    .check-circle.sm {
+      width: 19px;
+      height: 19px;
+      font-size: 10px;
+    }
+    .goal-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .goal-title {
+      font-size: 14px;
+      font-weight: 700;
+      word-break: break-word;
+      line-height: 1.25;
+    }
+    .goal-title.done {
+      text-decoration: line-through;
+      opacity: 0.62;
+    }
+    .goal-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+    }
+    .ring-wrap svg {
+      width: 42px;
+      height: 42px;
+      transform: rotate(-90deg);
+    }
+    .ring-wrap.mini {
+      width: 30px;
+      height: 30px;
+    }
+    .ring-wrap.mini svg {
+      width: 30px;
+      height: 30px;
+    }
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 9px;
+      font-weight: 800;
+    }
+    .ring-track {
+      fill: none;
+      stroke: var(--ring-track);
+    }
+    .ring-progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.4s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+
+    .del-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .del-btn:hover {
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--danger);
+    }
+
+    .section-label {
+      display: inline-block;
+      margin: 10px 0 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--surface-soft);
+      color: var(--accent);
+    }
+    .sub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sub-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      min-width: 0;
+    }
+    .sub-text {
+      flex: 1;
+      font-size: 12px;
+      min-width: 0;
+      word-break: break-word;
+    }
+    .sub-text.done {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+    .inline-form {
+      display: flex;
+      gap: 5px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .habit-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 700;
+      margin-top: 3px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .counter-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .step-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.12s ease;
+    }
+    .step-btn:hover { transform: scale(1.08); }
+    .step-btn.plus {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-contrast);
+      border-color: transparent;
+    }
+    .habit-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 30px;
+      text-align: center;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--muted);
+      font-size: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+
+    /* Ultra-narrow Notion column tweaks (<= 380px) */
+    @media (max-width: 380px) {
+      .widget { padding: 10px; border-radius: 12px; }
+      .brand h1 { font-size: 14px; }
+      .habit-count { min-width: 26px; font-size: 10px; }
+      .sub-item { border-radius: 14px; flex-wrap: wrap; }
+      .goal-top { gap: 8px; }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--card-bg);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body data-theme="ocean">
+  <canvas id="confetti-canvas"></canvas>
+  <div id="toast" class="toast"></div>
+
+  <!-- Opening Animation Screen -->
+  <div id="splash" title="Tap to skip">
+    <div class="splash-rings">
+      <div class="orbit orbit-a"></div>
+      <div class="orbit orbit-b"></div>
+      <svg class="splash-svg" viewBox="0 0 100 100">
+        <circle class="splash-circle" cx="50" cy="50" r="45"></circle>
+      </svg>
+      <div class="splash-dot"></div>
+    </div>
+    <div class="splash-title">Circles</div>
+    <div class="splash-sub">Goals &amp; Habits · Tap to skip</div>
+  </div>
+
+  <!-- Main Compact Notion Widget -->
+  <main class="widget">
+    <header class="header">
+      <div class="brand">
+        <div class="overall-ring">
+          <svg viewBox="0 0 44 44">
+            <circle class="ring-track" cx="22" cy="22" r="18" stroke-width="4.5"></circle>
+            <circle id="overall-arc" class="ring-progress" cx="22" cy="22" r="18" stroke-width="4.5"
+              stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle>
+          </svg>
+          <div id="overall-pct" class="overall-pct">0%</div>
+        </div>
+        <div class="brand-text">
+          <h1>Circles Widget</h1>
+          <p id="summary-text">0 goals · 0 linked</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="replay-btn" class="icon-btn" title="Replay intro animation">↻</button>
+        <button id="sound-btn" class="icon-btn" title="Toggle sounds">🔊</button>
+        <button id="settings-btn" class="icon-btn" title="Widget settings &amp; compact mode">⚙</button>
+      </div>
+
+      <!-- Settings Popover -->
+      <div id="settings-popover" class="settings-popover hidden" role="dialog" aria-label="Widget Settings">
+        <div class="setting-row">
+          <span>Compact View</span>
+          <button id="toggle-compact-btn" class="toggle-pill">Off</button>
+        </div>
+        <div class="setting-row">
+          <span>Transparent BG</span>
+          <button id="toggle-transparent-btn" class="toggle-pill">Off</button>
+        </div>
+        <div class="setting-row">
+          <span>Notion Dark Mode</span>
+          <button id="toggle-dark-btn" class="toggle-pill">Off</button>
+        </div>
+        <div class="setting-divider"></div>
+        <div class="setting-actions">
+          <button id="copy-url-btn" class="pill-btn soft sm">Copy Embed Params</button>
+          <button id="export-btn" class="pill-btn soft sm">Export JSON</button>
+          <button id="import-btn" class="pill-btn soft sm">Import</button>
+          <button id="reset-btn" class="pill-btn danger sm">Reset</button>
+        </div>
+        <input id="import-file" type="file" accept="application/json" class="hidden" />
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="themes" aria-label="Color themes">
+        <button class="theme-dot active" data-set-theme="ocean" style="background: linear-gradient(135deg,#0284c7,#38bdf8)" title="Ocean"></button>
+        <button class="theme-dot" data-set-theme="sunset" style="background: linear-gradient(135deg,#ea580c,#fb923c)" title="Sunset"></button>
+        <button class="theme-dot" data-set-theme="forest" style="background: linear-gradient(135deg,#16a34a,#4ade80)" title="Forest"></button>
+        <button class="theme-dot" data-set-theme="lavender" style="background: linear-gradient(135deg,#7c3aed,#a78bfa)" title="Lavender"></button>
+        <button class="theme-dot" data-set-theme="rose" style="background: linear-gradient(135deg,#e11d48,#fb7185)" title="Rose"></button>
+        <button class="theme-dot" data-set-theme="midnight" style="background: linear-gradient(135deg,#191919,#60a5fa)" title="Midnight (Notion Dark)"></button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="goals">Goals</button>
+        <button class="tab-btn" data-tab="habits">Habits</button>
+      </div>
+    </div>
+
+    <!-- Goals View -->
+    <section id="view-goals">
+      <form id="goal-form" class="add-box">
+        <input id="goal-input" class="input" type="text" placeholder="Write a new goal..." required />
+        <button class="pill-btn" type="submit">+ Goal</button>
+      </form>
+      <div id="goals-list" class="list"></div>
+    </section>
+
+    <!-- Habits View -->
+    <section id="view-habits" class="hidden">
+      <form id="habit-form" class="add-box">
+        <input id="habit-input" class="input" type="text" placeholder="New habit (e.g. Read 20 mins)..." required />
+        <input id="habit-target" class="input num-input" type="number" min="1" value="7" title="Target count" />
+        <select id="habit-goal-select" class="select"></select>
+        <button class="pill-btn" type="submit">+ Habit</button>
+      </form>
+      <div id="habits-list" class="list"></div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "circles_goals_habits_v1";
+    const VALID_THEMES = ["ocean", "sunset", "forest", "lavender", "rose", "midnight"];
+
+    const DEFAULT_STATE = {
+      theme: "ocean",
+      soundOn: true,
+      compact: false,
+      transparent: false,
+      goals: [
+        {
+          id: "g1",
+          title: "Build a Strong Study Routine",
+          completed: false,
+          milestones: [
+            { id: "m1", text: "Organize weekly notes", done: true },
+            { id: "m2", text: "Complete first practice quiz", done: false }
+          ]
+        },
+        {
+          id: "g2",
+          title: "Improve Daily Fitness",
+          completed: false,
+          milestones: [
+            { id: "m3", text: "Set up workout playlist", done: true }
+          ]
+        }
+      ],
+      habits: [
+        { id: "h1", title: "Review flashcards", current: 3, target: 7, goalId: "g1" },
+        { id: "h2", title: "20-minute walk", current: 2, target: 5, goalId: "g2" }
+      ]
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    let state = loadState();
+    let activeTab = "goals";
+
+    // Apply URL query parameters if present
+    const urlTheme = params.get("theme");
+    if (urlTheme && VALID_THEMES.includes(urlTheme)) state.theme = urlTheme;
+    if (params.get("compact") === "1") state.compact = true;
+    if (params.get("transparent") === "1") state.transparent = true;
+    const skipSplash = params.get("nosplash") === "1";
+
+    function uid(prefix) {
+      return prefix + "_" + Math.random().toString(36).slice(2, 9);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          theme: VALID_THEMES.includes(parsed.theme) ? parsed.theme : "ocean",
+          soundOn: parsed.soundOn !== false,
+          compact: Boolean(parsed.compact),
+          transparent: Boolean(parsed.transparent),
+          goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+          habits: Array.isArray(parsed.habits) ? parsed.habits : []
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    /* -------- Web Audio API Sounds -------- */
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    }
+
+    function playTone(freq, duration = 0.12, type = "sine", delay = 0, vol = 0.13) {
+      if (!state.soundOn) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch {}
+    }
+
+    function soundCheck() {
+      playTone(587.33, 0.11, "triangle", 0, 0.12);
+      playTone(880, 0.16, "sine", 0.06, 0.1);
+    }
+
+    function soundStep() {
+      playTone(523.25, 0.09, "sine", 0, 0.1);
+    }
+
+    function soundCelebrate() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => playTone(n, 0.3, "triangle", i * 0.08, 0.13));
+    }
+
+    /* -------- Circular & Pill Confetti -------- */
+    const canvas = document.getElementById("confetti-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let rafId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function getThemeColors() {
+      const cs = getComputedStyle(document.body);
+      return [
+        cs.getPropertyValue("--accent").trim(),
+        cs.getPropertyValue("--accent-2").trim(),
+        "#fde047",
+        "#ffffff"
+      ];
+    }
+
+    function burstConfetti(count = 44) {
+      const colors = getThemeColors();
+      const ox = window.innerWidth / 2;
+      const oy = window.innerHeight * 0.3;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3.5 + Math.random() * 6.5;
+        particles.push({
+          x: ox,
+          y: oy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3.5,
+          size: 4 + Math.random() * 5,
+          color: colors[i % colors.length],
+          alpha: 1,
+          shape: i % 2 === 0 ? "circle" : "pill",
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 0.2
+        });
+      }
+      if (!rafId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.alpha > 0.02);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.alpha -= 0.016;
+        p.rot += p.vrot;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        if (p.shape === "circle") {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.roundRect(-p.size, -p.size / 3, p.size * 2, p.size * 0.66, 999);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (particles.length) {
+        rafId = requestAnimationFrame(animateConfetti);
+      } else {
+        rafId = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    /* -------- Progress Calculations -------- */
+    function getGoalProgress(goal) {
+      const linked = state.habits.filter(h => h.goalId === goal.id);
+      const totalItems = goal.milestones.length + linked.length;
+      if (totalItems === 0) return goal.completed ? 100 : 0;
+
+      const doneMilestones = goal.milestones.filter(m => m.done).length;
+      const habitSum = linked.reduce((sum, h) => sum + Math.min(1, h.current / Math.max(1, h.target)), 0);
+      return Math.round(((doneMilestones + habitSum) / totalItems) * 100);
+    }
+
+    function syncGoalAutoComplete(goal, celebrateOnHit = true) {
+      const pct = getGoalProgress(goal);
+      if (pct === 100 && !goal.completed) {
+        goal.completed = true;
+        if (celebrateOnHit) {
+          soundCelebrate();
+          burstConfetti(60);
+        }
+      } else if (pct < 100 && goal.completed) {
+        goal.completed = false;
+      }
+    }
+
+    /* -------- Splash Screen -------- */
+    const splash = document.getElementById("splash");
+    let splashTimer;
+    function showSplash() {
+      splash.classList.remove("hidden");
+      const circle = splash.querySelector(".splash-circle");
+      circle.style.animation = "none";
+      circle.offsetHeight;
+      circle.style.animation = "";
+      clearTimeout(splashTimer);
+      splashTimer = setTimeout(() => splash.classList.add("hidden"), 1700);
+    }
+    splash.addEventListener("click", () => {
+      clearTimeout(splashTimer);
+      splash.classList.add("hidden");
+    });
+    document.getElementById("replay-btn").addEventListener("click", showSplash);
+
+    /* -------- Theme, Compact, Transparent & Sound Controls -------- */
+    function applyAppearance() {
+      document.body.setAttribute("data-theme", state.theme);
+      document.body.classList.toggle("compact", state.compact);
+      document.body.classList.toggle("transparent", state.transparent);
+
+      document.querySelectorAll(".theme-dot").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.setTheme === state.theme);
+      });
+
+      const compactBtn = document.getElementById("toggle-compact-btn");
+      compactBtn.textContent = state.compact ? "On" : "Off";
+      compactBtn.classList.toggle("on", state.compact);
+
+      const transBtn = document.getElementById("toggle-transparent-btn");
+      transBtn.textContent = state.transparent ? "On" : "Off";
+      transBtn.classList.toggle("on", state.transparent);
+
+      const darkBtn = document.getElementById("toggle-dark-btn");
+      const isDark = state.theme === "midnight";
+      darkBtn.textContent = isDark ? "On" : "Off";
+      darkBtn.classList.toggle("on", isDark);
+
+      document.getElementById("sound-btn").textContent = state.soundOn ? "🔊" : "🔇";
+    }
+
+    document.querySelectorAll(".theme-dot").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.theme = btn.dataset.setTheme;
+        applyAppearance();
+        saveState();
+      });
+    });
+
+    document.getElementById("sound-btn").addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      applyAppearance();
+      saveState();
+      if (state.soundOn) soundStep();
+    });
+
+    const settingsBtn = document.getElementById("settings-btn");
+    const settingsPopover = document.getElementById("settings-popover");
+    settingsBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      const willOpen = settingsPopover.classList.contains("hidden");
+      settingsPopover.classList.toggle("hidden", !willOpen);
+      settingsBtn.classList.toggle("active", willOpen);
+    });
+    document.addEventListener("click", e => {
+      if (!settingsPopover.contains(e.target) && e.target !== settingsBtn) {
+        settingsPopover.classList.add("hidden");
+        settingsBtn.classList.remove("active");
+      }
+    });
+
+    document.getElementById("toggle-compact-btn").addEventListener("click", () => {
+      state.compact = !state.compact;
+      applyAppearance();
+      saveState();
+    });
+
+    document.getElementById("toggle-transparent-btn").addEventListener("click", () => {
+      state.transparent = !state.transparent;
+      applyAppearance();
+      saveState();
+    });
+
+    document.getElementById("toggle-dark-btn").addEventListener("click", () => {
+      state.theme = state.theme === "midnight" ? "ocean" : "midnight";
+      applyAppearance();
+      saveState();
+    });
+
+    document.getElementById("copy-url-btn").addEventListener("click", () => {
+      const q = `?theme=${state.theme}&compact=${state.compact ? 1 : 0}&transparent=${state.transparent ? 1 : 0}&nosplash=1`;
+      const ta = document.createElement("textarea");
+      ta.value = q;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Copied: " + q);
+      } catch {
+        showToast(q);
+      }
+      document.body.removeChild(ta);
+    });
+
+    document.getElementById("export-btn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "circles-widget-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup exported");
+    });
+
+    const importFile = document.getElementById("import-file");
+    document.getElementById("import-btn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.goals) || !Array.isArray(parsed.habits)) {
+            showToast("Invalid backup file");
+            return;
+          }
+          state = {
+            theme: VALID_THEMES.includes(parsed.theme) ? parsed.theme : "ocean",
+            soundOn: parsed.soundOn !== false,
+            compact: Boolean(parsed.compact),
+            transparent: Boolean(parsed.transparent),
+            goals: parsed.goals,
+            habits: parsed.habits
+          };
+          saveState();
+          applyAppearance();
+          render();
+          showToast("Backup imported");
+        } catch {
+          showToast("Could not read JSON");
+        }
+      };
+      reader.readAsText(file);
+      importFile.value = "";
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      applyAppearance();
+      render();
+      showToast("Widget reset");
+    });
+
+    /* -------- Tabs -------- */
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        document.getElementById("view-goals").classList.toggle("hidden", activeTab !== "goals");
+        document.getElementById("view-habits").classList.toggle("hidden", activeTab !== "habits");
+      });
+    });
+
+    /* -------- Rendering Helpers -------- */
+    function ringSVG(pct, size = 42, stroke = 4) {
+      const r = (size - stroke * 2) / 2;
+      const c = 2 * Math.PI * r;
+      const offset = c * (1 - pct / 100);
+      return `
+        <svg viewBox="0 0 ${size} ${size}">
+          <circle class="ring-track" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}"></circle>
+          <circle class="ring-progress" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}"
+            stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"></circle>
+        </svg>
+      `;
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[m]);
+    }
+
+    function render() {
+      // Overall ring
+      const overallPct = state.goals.length
+        ? Math.round(state.goals.reduce((s, g) => s + getGoalProgress(g), 0) / state.goals.length)
+        : 0;
+      const overallC = 2 * Math.PI * 18;
+      document.getElementById("overall-arc").style.strokeDashoffset = (overallC * (1 - overallPct / 100)).toFixed(2);
+      document.getElementById("overall-pct").textContent = overallPct + "%";
+
+      const linkedCount = state.habits.filter(h => h.goalId && state.goals.some(g => g.id === h.goalId)).length;
+      document.getElementById("summary-text").textContent =
+        `${state.goals.length} goal${state.goals.length === 1 ? "" : "s"} · ${linkedCount} linked`;
+
+      // Habit goal selector
+      const sel = document.getElementById("habit-goal-select");
+      const prevSel = sel.value;
+      sel.innerHTML = `<option value="">Unlinked</option>` + state.goals.map(g =>
+        `<option value="${g.id}">Link: ${escapeHTML(g.title)}</option>`
+      ).join("");
+      if (state.goals.some(g => g.id === prevSel)) sel.value = prevSel;
+
+      // Render Goals
+      const goalsList = document.getElementById("goals-list");
+      if (!state.goals.length) {
+        goalsList.innerHTML = `<div class="empty">No goals yet. Add your first goal above!</div>`;
+      } else {
+        goalsList.innerHTML = state.goals.map(g => {
+          const pct = getGoalProgress(g);
+          const linked = state.habits.filter(h => h.goalId === g.id);
+          const doneM = g.milestones.filter(m => m.done).length;
+          return `
+            <article class="card ${g.completed ? "completed" : ""}">
+              <div class="goal-top">
+                <button class="check-circle ${g.completed ? "checked" : ""}" data-toggle-goal="${g.id}" title="Check goal">
+                  ${g.completed ? "✓" : ""}
+                </button>
+                <div class="goal-meta">
+                  <div class="goal-title ${g.completed ? "done" : ""}">${escapeHTML(g.title)}</div>
+                  <div class="goal-sub">${doneM}/${g.milestones.length} milestones · ${linked.length} habit${linked.length === 1 ? "" : "s"}</div>
+                </div>
+                <div class="ring-wrap">
+                  ${ringSVG(pct, 42, 4)}
+                  <div class="ring-label">${pct}%</div>
+                </div>
+                <button class="del-btn" data-del-goal="${g.id}" title="Delete goal">✕</button>
+              </div>
+
+              <span class="section-label">Milestones</span>
+              <div class="sub-list">
+                ${g.milestones.map(m => `
+                  <div class="sub-item">
+                    <button class="check-circle sm ${m.done ? "checked" : ""}" data-toggle-m="${g.id}:${m.id}">
+                      ${m.done ? "✓" : ""}
+                    </button>
+                    <span class="sub-text ${m.done ? "done" : ""}">${escapeHTML(m.text)}</span>
+                    <button class="del-btn" data-del-m="${g.id}:${m.id}" title="Delete milestone">✕</button>
+                  </div>
+                `).join("")}
+              </div>
+              <form class="inline-form" data-add-m="${g.id}">
+                <input class="input input-sm" type="text" name="text" placeholder="Add milestone..." required />
+                <button class="pill-btn soft sm" type="submit">+ Milestone</button>
+              </form>
+
+              <span class="section-label">Linked Habits</span>
+              <div class="sub-list">
+                ${linked.length ? linked.map(h => {
+                  const hp = Math.min(100, Math.round((h.current / Math.max(1, h.target)) * 100));
+                  return `
+                    <div class="sub-item">
+                      <div class="ring-wrap mini">
+                        ${ringSVG(hp, 30, 3.2)}
+                        <div class="ring-label" style="font-size:7.5px">${hp}%</div>
+                      </div>
+                      <span class="sub-text">${escapeHTML(h.title)}</span>
+                      <div class="counter-controls">
+                        <button class="step-btn" data-habit-step="${h.id}:-1" title="Undo 1">−</button>
+                        <span class="habit-count">${h.current}/${h.target}</span>
+                        <button class="step-btn plus" data-habit-step="${h.id}:1" title="Check in +1">+</button>
+                      </div>
+                      <button class="del-btn" data-unlink-h="${h.id}" title="Unlink from goal">⊘</button>
+                    </div>
+                  `;
+                }).join("") : `<div style="font-size:11px;color:var(--muted);padding:2px 4px;">No habits linked yet.</div>`}
+              </div>
+              <form class="inline-form" data-add-linked-h="${g.id}">
+                <input class="input input-sm" type="text" name="title" placeholder="Quick linked habit..." required />
+                <input class="input input-sm num-input" type="number" name="target" min="1" value="7" title="Target" />
+                <button class="pill-btn soft sm" type="submit">+ Habit</button>
+              </form>
+            </article>
+          `;
+        }).join("");
+      }
+
+      // Render Habits Tab
+      const habitsList = document.getElementById("habits-list");
+      if (!state.habits.length) {
+        habitsList.innerHTML = `<div class="empty">No habits yet. Add one above and link it to a goal.</div>`;
+      } else {
+        habitsList.innerHTML = state.habits.map(h => {
+          const hp = Math.min(100, Math.round((h.current / Math.max(1, h.target)) * 100));
+          const goal = state.goals.find(g => g.id === h.goalId);
+          return `
+            <article class="card">
+              <div class="goal-top">
+                <div class="ring-wrap">
+                  ${ringSVG(hp, 42, 4)}
+                  <div class="ring-label">${hp}%</div>
+                </div>
+                <div class="goal-meta">
+                  <div class="goal-title">${escapeHTML(h.title)}</div>
+                  <div class="habit-badge">${goal ? "→ " + escapeHTML(goal.title) : "Standalone"}</div>
+                </div>
+                <div class="counter-controls">
+                  <button class="step-btn" data-habit-step="${h.id}:-1">−</button>
+                  <span class="habit-count">${h.current}/${h.target}</span>
+                  <button class="step-btn plus" data-habit-step="${h.id}:1">+</button>
+                </div>
+                <button class="del-btn" data-del-h="${h.id}" title="Delete habit">✕</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+    }
+
+    /* -------- Event Listeners -------- */
+    document.getElementById("goal-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("goal-input");
+      const title = input.value.trim();
+      if (!title) return;
+      state.goals.unshift({ id: uid("g"), title, completed: false, milestones: [] });
+      input.value = "";
+      soundStep();
+      saveState();
+      render();
+    });
+
+    document.getElementById("habit-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("habit-input");
+      const targetEl = document.getElementById("habit-target");
+      const goalEl = document.getElementById("habit-goal-select");
+      const title = input.value.trim();
+      const target = Math.max(1, parseInt(targetEl.value, 10) || 1);
+      if (!title) return;
+      state.habits.unshift({
+        id: uid("h"),
+        title,
+        current: 0,
+        target,
+        goalId: goalEl.value || ""
+      });
+      input.value = "";
+      targetEl.value = 7;
+      soundStep();
+      saveState();
+      render();
+    });
+
+    document.body.addEventListener("submit", e => {
+      const mGoalId = e.target.dataset.addM;
+      if (mGoalId) {
+        e.preventDefault();
+        const text = e.target.elements.text.value.trim();
+        const goal = state.goals.find(g => g.id === mGoalId);
+        if (!goal || !text) return;
+        goal.milestones.push({ id: uid("m"), text, done: false });
+        goal.completed = false;
+        soundStep();
+        saveState();
+        render();
+        return;
+      }
+      const hGoalId = e.target.dataset.addLinkedH;
+      if (hGoalId) {
+        e.preventDefault();
+        const title = e.target.elements.title.value.trim();
+        const target = Math.max(1, parseInt(e.target.elements.target.value, 10) || 7);
+        const goal = state.goals.find(g => g.id === hGoalId);
+        if (!goal || !title) return;
+        state.habits.push({ id: uid("h"), title, current: 0, target, goalId: hGoalId });
+        goal.completed = false;
+        soundStep();
+        saveState();
+        render();
+      }
+    });
+
+    document.body.addEventListener("click", e => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      if (btn.dataset.toggleGoal) {
+        const goal = state.goals.find(g => g.id === btn.dataset.toggleGoal);
+        if (!goal) return;
+        goal.completed = !goal.completed;
+        goal.milestones.forEach(m => (m.done = goal.completed));
+        state.habits.filter(h => h.goalId === goal.id).forEach(h => {
+          h.current = goal.completed ? h.target : 0;
+        });
+        if (goal.completed) {
+          soundCelebrate();
+          burstConfetti(60);
+        }
+        saveState();
+        render();
+      } else if (btn.dataset.delGoal) {
+        const id = btn.dataset.delGoal;
+        state.goals = state.goals.filter(g => g.id !== id);
+        state.habits.forEach(h => { if (h.goalId === id) h.goalId = ""; });
+        saveState();
+        render();
+      } else if (btn.dataset.toggleM) {
+        const [gid, mid] = btn.dataset.toggleM.split(":");
+        const goal = state.goals.find(g => g.id === gid);
+        const m = goal?.milestones.find(x => x.id === mid);
+        if (!m) return;
+        m.done = !m.done;
+        if (m.done) soundCheck();
+        const wasDone = goal.completed;
+        syncGoalAutoComplete(goal, true);
+        if (m.done && !goal.completed && !wasDone) burstConfetti(26);
+        saveState();
+        render();
+      } else if (btn.dataset.delM) {
+        const [gid, mid] = btn.dataset.delM.split(":");
+        const goal = state.goals.find(g => g.id === gid);
+        if (!goal) return;
+        goal.milestones = goal.milestones.filter(x => x.id !== mid);
+        syncGoalAutoComplete(goal, false);
+        saveState();
+        render();
+      } else if (btn.dataset.habitStep) {
+        const [hid, deltaStr] = btn.dataset.habitStep.split(":");
+        const delta = parseInt(deltaStr, 10);
+        const habit = state.habits.find(h => h.id === hid);
+        if (!habit) return;
+        const next = Math.max(0, habit.current + delta);
+        if (next === habit.current) return;
+        habit.current = next;
+        if (delta > 0) soundStep();
+        const goal = state.goals.find(g => g.id === habit.goalId);
+        if (goal) {
+          syncGoalAutoComplete(goal, true);
+        } else if (habit.current === habit.target && delta > 0) {
+          soundCelebrate();
+          burstConfetti(38);
+        }
+        saveState();
+        render();
+      } else if (btn.dataset.unlinkH) {
+        const habit = state.habits.find(h => h.id === btn.dataset.unlinkH);
+        if (!habit) return;
+        const oldGoal = state.goals.find(g => g.id === habit.goalId);
+        habit.goalId = "";
+        if (oldGoal) syncGoalAutoComplete(oldGoal, false);
+        saveState();
+        render();
+      } else if (btn.dataset.delH) {
+        const habit = state.habits.find(h => h.id === btn.dataset.delH);
+        if (!habit) return;
+        const oldGoal = state.goals.find(g => g.id === habit.goalId);
+        state.habits = state.habits.filter(h => h.id !== habit.id);
+        if (oldGoal) syncGoalAutoComplete(oldGoal, false);
+        saveState();
+        render();
+      }
+    });
+
+    /* -------- Init -------- */
+    applyAppearance();
+    render();
+    if (skipSplash) {
+      splash.classList.add("hidden");
+    } else {
+      showSplash();
+    }
+  </script>
+</body>
+</html>
